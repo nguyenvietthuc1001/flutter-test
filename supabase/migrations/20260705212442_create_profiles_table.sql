@@ -9,6 +9,11 @@ create table if not exists public.profiles (
 -- Bật Row Level Security (RLS)
 alter table public.profiles enable row level security;
 
+-- Xóa các policy nếu đã tồn tại để tránh lỗi trùng lặp (Idempotency)
+drop policy if exists "Profiles are viewable by everyone" on public.profiles;
+drop policy if exists "Users can insert their own profile" on public.profiles;
+drop policy if exists "Users can update their own profile" on public.profiles;
+
 -- Thêm các chính sách bảo mật (RLS Policies)
 create policy "Profiles are viewable by everyone" on public.profiles
   for select using (true);
@@ -19,7 +24,7 @@ create policy "Users can insert their own profile" on public.profiles
 create policy "Users can update their own profile" on public.profiles
   for update using (auth.uid() = id);
 
--- Hàm và trigger tự động tạo Profile khi có User mới đăng ký
+-- Hàm tự động tạo Profile khi có User mới đăng ký
 create or replace function public.handle_new_user()
 returns trigger as $$
 begin
@@ -30,7 +35,11 @@ begin
 end;
 $$ language plpgsql security definer;
 
-create or replace trigger on_auth_user_created
+-- Xóa trigger nếu đã tồn tại để tránh lỗi trùng lặp
+drop trigger if exists on_auth_user_created on auth.users;
+
+-- Tạo lại trigger
+create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
