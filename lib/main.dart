@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 import 'dart:math';
+import 'dart:convert';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:image_picker/image_picker.dart';
 
 const String _supabaseUrl = 'https://xtzuepyhocsyhuhcqucu.supabase.co';
 const String _supabaseAnonKey =
@@ -3072,6 +3074,44 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _obscureNew = true;
   bool _obscureConfirm = true;
 
+  bool _isAvatarLoading = false;
+  String? _avatarBase64;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    setState(() => _isAvatarLoading = true);
+    try {
+      final userId = supabase.auth.currentUser?.id;
+      if (userId != null) {
+        final data = await supabase
+            .from('profiles')
+            .select('avatar_base64')
+            .eq('id', userId)
+            .maybeSingle();
+        if (data != null && data['avatar_base64'] != null) {
+          setState(() {
+            _avatarBase64 = data['avatar_base64'] as String?;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error loading profile: $e');
+    } finally {
+      if (mounted) {
+        setState(() => _isAvatarLoading = false);
+      }
+    }
+  }
+
+  Future<void> _pickAndUploadAvatar() async {
+    // Sẽ được hiện thực ở Task 4
+  }
+
   @override
   void dispose() {
     _currentPasswordController.dispose();
@@ -3174,6 +3214,109 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Profile Avatar with Neon Borders
+                    Center(
+                      child: GestureDetector(
+                        onTap: _isAvatarLoading ? null : _pickAndUploadAvatar,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Container(
+                              width: 104,
+                              height: 104,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: const LinearGradient(
+                                  colors: [Color(0xFF6C63FF), Color(0xFF00E5FF)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFF6C63FF).withValues(alpha: 0.4),
+                                    blurRadius: 12,
+                                    spreadRadius: 2,
+                                  ),
+                                ],
+                              ),
+                              child: Center(
+                                child: Container(
+                                  width: 98,
+                                  height: 98,
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.black,
+                                  ),
+                                  child: ClipOval(
+                                    child: _avatarBase64 != null
+                                        ? Image.memory(
+                                            base64Decode(_avatarBase64!),
+                                            fit: BoxFit.cover,
+                                            width: 98,
+                                            height: 98,
+                                            errorBuilder: (context, error, stackTrace) => const Center(
+                                              child: Icon(Icons.person, color: Color(0xFF00E5FF), size: 48),
+                                            ),
+                                          )
+                                        : Center(
+                                            child: Text(
+                                              widget.userEmail.isNotEmpty
+                                                  ? widget.userEmail[0].toUpperCase()
+                                                  : '?',
+                                              style: const TextStyle(
+                                                color: Color(0xFF00E5FF),
+                                                fontSize: 36,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            if (_isAvatarLoading)
+                              Container(
+                                width: 104,
+                                height: 104,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.black.withValues(alpha: 0.5),
+                                ),
+                                child: const Center(
+                                  child: CircularProgressIndicator(
+                                    color: Color(0xFF00E5FF),
+                                    strokeWidth: 3,
+                                  ),
+                                ),
+                              ),
+                            Positioned(
+                              bottom: 0,
+                              right: 0,
+                              child: Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Color(0xFF6C63FF),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black26,
+                                      blurRadius: 4,
+                                      offset: Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.camera_alt,
+                                  size: 16,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
                     // Email Info
                     Row(
                       children: [
