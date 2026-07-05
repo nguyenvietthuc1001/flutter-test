@@ -3109,7 +3109,56 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _pickAndUploadAvatar() async {
-    // Sẽ được hiện thực ở Task 4
+    final picker = ImagePicker();
+    try {
+      final XFile? image = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 512,
+        maxHeight: 512,
+        imageQuality: 80,
+      );
+      if (image == null) return;
+
+      setState(() => _isAvatarLoading = true);
+
+      final bytes = await image.readAsBytes();
+      final base64String = base64Encode(bytes);
+
+      final userId = supabase.auth.currentUser?.id;
+      if (userId != null) {
+        await supabase.from('profiles').upsert({
+          'id': userId,
+          'avatar_base64': base64String,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        });
+
+        setState(() {
+          _avatarBase64 = base64String;
+        });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Cập nhật ảnh đại diện thành công!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Lỗi cập nhật ảnh đại diện: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isAvatarLoading = false);
+      }
+    }
   }
 
   @override
