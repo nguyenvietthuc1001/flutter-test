@@ -2191,13 +2191,16 @@ class _CaroGameScreenState extends State<CaroGameScreen>
                             onPointerSignal: (e) { if (e is PointerScrollEvent) _handleScroll(e); },
                             child: InteractiveViewer(
                               transformationController: _tvController,
-                              boundaryMargin: const EdgeInsets.all(double.infinity),
+                              boundaryMargin: EdgeInsets.symmetric(
+                                horizontal: _vpW > 0 ? _vpW * 0.8 : 400.0,
+                                vertical: _vpH > 0 ? _vpH * 0.8 : 600.0,
+                              ),
                               minScale: _minBoardScale, maxScale: _maxBoardScale,
                               panEnabled: true,
                               scaleEnabled: true,
-                              onInteractionEnd: (_) {
+                              /* onInteractionEnd: (_) {
                                 _tvController.value = _constrainBoardMatrix(_tvController.value);
-                              },
+                              }, */
                               constrained: false,
                               child: SizedBox(
                                 width: boardSize * _cellSize,
