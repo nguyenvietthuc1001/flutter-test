@@ -3360,11 +3360,148 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  Future<void> _pickAndUploadAvatar() async {
+  Future<void> _showAvatarSourceSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF17132E),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF6C63FF).withValues(alpha: 0.15),
+                blurRadius: 24,
+                spreadRadius: 2,
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle bar
+              Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 20),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              // Title
+              const Text(
+                'Chọn ảnh đại diện',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              const SizedBox(height: 20),
+              // Camera button
+              _sourceOptionTile(
+                context: ctx,
+                icon: Icons.camera_alt_outlined,
+                label: 'Chụp ảnh',
+                subtitle: 'Sử dụng camera điện thoại',
+                color: const Color(0xFF00E5FF),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _uploadAvatarFromSource(ImageSource.camera);
+                },
+              ),
+              const SizedBox(height: 10),
+              // Gallery button
+              _sourceOptionTile(
+                context: ctx,
+                icon: Icons.photo_library_outlined,
+                label: 'Thư viện ảnh',
+                subtitle: 'Chọn từ thư viện điện thoại',
+                color: const Color(0xFF6C63FF),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _uploadAvatarFromSource(ImageSource.gallery);
+                },
+              ),
+              const SizedBox(height: 12),
+              // Cancel
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: const Text(
+                    'Huỷ',
+                    style: TextStyle(color: Colors.white38, fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _sourceOptionTile({
+    required BuildContext context,
+    required IconData icon,
+    required String label,
+    required String subtitle,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withValues(alpha: 0.25)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 2),
+                  Text(subtitle, style: TextStyle(color: Colors.white.withValues(alpha: 0.45), fontSize: 12)),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: color.withValues(alpha: 0.5), size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _uploadAvatarFromSource(ImageSource source) async {
     final picker = ImagePicker();
     try {
       final XFile? image = await picker.pickImage(
-        source: ImageSource.gallery,
+        source: source,
         maxWidth: 512,
         maxHeight: 512,
         imageQuality: 80,
@@ -3412,6 +3549,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
     }
   }
+
 
   @override
   void dispose() {
@@ -3521,7 +3659,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     // Profile Avatar with Neon Borders
                     Center(
                       child: GestureDetector(
-                        onTap: _isAvatarLoading ? null : _pickAndUploadAvatar,
+                        onTap: _isAvatarLoading ? null : _showAvatarSourceSheet,
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
