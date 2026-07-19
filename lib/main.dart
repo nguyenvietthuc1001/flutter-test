@@ -397,7 +397,8 @@ class CaroGameScreen extends StatefulWidget {
 
 class _CaroGameScreenState extends State<CaroGameScreen>
     with TickerProviderStateMixin {
-  int boardSize = 20;
+  int boardRows = 20;
+  int boardColumns = 20;
   static const double _cellSize = 44.0;
   static const double _minBoardScale = 0.3;
   static const double _maxBoardScale = 2.5;
@@ -498,10 +499,25 @@ class _CaroGameScreenState extends State<CaroGameScreen>
         });
       }
     } catch (e) {
-      debugPrint('Error loading user profile: \$e');
+      debugPrint('Error loading user profile: $e');
     }
   }
 
+  Widget _defaultAvatarIcon() {
+    return Container(
+      color: Colors.black,
+      child: Center(
+        child: Text(
+          widget.userEmail.isNotEmpty ? widget.userEmail[0].toUpperCase() : '?',
+          style: const TextStyle(
+            color: Color(0xFF00E5FF),
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -553,7 +569,7 @@ class _CaroGameScreenState extends State<CaroGameScreen>
   }
 
   void _initGame() {
-    board = List.generate(boardSize, (_) => List.generate(boardSize, (_) => ''));
+    board = List.generate(boardRows, (_) => List.generate(boardColumns, (_) => ''));
     currentPlayer = 'X';
     isGameOver = false;
     winner = '';
@@ -607,8 +623,8 @@ class _CaroGameScreenState extends State<CaroGameScreen>
   }
 
   // Zoom / pan
-  double get _boardPixelWidth => boardSize * _cellSize;
-  double get _boardPixelHeight => boardSize * _cellSize;
+  double get _boardPixelWidth => boardColumns * _cellSize;
+  double get _boardPixelHeight => boardRows * _cellSize;
 
   Offset _cellCenter(int r, int c) =>
       Offset(c * _cellSize + _cellSize / 2, r * _cellSize + _cellSize / 2);
@@ -819,8 +835,8 @@ class _CaroGameScreenState extends State<CaroGameScreen>
   void _triggerWinEffect(String winPlayer) {
     _playWinExplosionSound();
     final pColor = winPlayer == 'X' ? const Color(0xFF00E5FF) : const Color(0xFFFF2D55);
-    final bW = boardSize * _cellSize;
-    final bH = boardSize * _cellSize;
+    final bW = boardColumns * _cellSize;
+    final bH = boardRows * _cellSize;
     final center = Offset(bW / 2, bH / 2);
 
     final particles = <BParticle>[];
@@ -949,12 +965,12 @@ class _CaroGameScreenState extends State<CaroGameScreen>
       final line = <List<int>>[[row, col]];
       for (int s = 1; s <= 4; s++) {
         final nr = row + dr*s, nc = col + dc*s;
-        if (nr < 0 || nr >= boardSize || nc < 0 || nc >= boardSize || board[nr][nc] != p) break;
+        if (nr < 0 || nr >= boardRows || nc < 0 || nc >= boardColumns || board[nr][nc] != p) break;
         line.add([nr, nc]);
       }
       for (int s = 1; s <= 4; s++) {
         final nr = row - dr*s, nc = col - dc*s;
-        if (nr < 0 || nr >= boardSize || nc < 0 || nc >= boardSize || board[nr][nc] != p) break;
+        if (nr < 0 || nr >= boardRows || nc < 0 || nc >= boardColumns || board[nr][nc] != p) break;
         line.add([nr, nc]);
       }
       if (line.length >= 5) { winningLine = line; return true; }
@@ -963,8 +979,8 @@ class _CaroGameScreenState extends State<CaroGameScreen>
   }
 
   bool _checkDraw() {
-    for (int r = 0; r < boardSize; r++) {
-      for (int c = 0; c < boardSize; c++) {
+    for (int r = 0; r < boardRows; r++) {
+      for (int c = 0; c < boardColumns; c++) {
         if (board[r][c].isEmpty) return false;
       }
     }
@@ -987,8 +1003,8 @@ class _CaroGameScreenState extends State<CaroGameScreen>
   List<int> _calcBest() {
     int best = -1;
     List<List<int>> bestMoves = [];
-    for (int r = 0; r < boardSize; r++) {
-      for (int c = 0; c < boardSize; c++) {
+    for (int r = 0; r < boardRows; r++) {
+      for (int c = 0; c < boardColumns; c++) {
         if (board[r][c].isEmpty) {
           final s = _scoreCell(r, c);
           if (s > best) {
@@ -1000,7 +1016,7 @@ class _CaroGameScreenState extends State<CaroGameScreen>
         }
       }
     }
-    if (bestMoves.isEmpty) return [boardSize~/2, boardSize~/2];
+    if (bestMoves.isEmpty) return [boardRows~/2, boardColumns~/2];
     if (difficulty == 'Easy') {
       if (_rng.nextDouble() < 0.4) {
         final near = _nearMoves();
@@ -1020,28 +1036,28 @@ class _CaroGameScreenState extends State<CaroGameScreen>
 
   List<List<int>> _nearMoves() {
     final c = <List<int>>[];
-    for (int r = 0; r < boardSize; r++) {
-      for (int cc = 0; cc < boardSize; cc++) {
+    for (int r = 0; r < boardRows; r++) {
+      for (int cc = 0; cc < boardColumns; cc++) {
         if (board[r][cc].isEmpty) {
           bool nb = false;
           outer: for (int dr = -2; dr <= 2; dr++) {
             for (int dc = -2; dc <= 2; dc++) {
               final nr = r+dr, nc = cc+dc;
-              if (nr>=0&&nr<boardSize&&nc>=0&&nc<boardSize&&board[nr][nc].isNotEmpty) { nb=true; break outer; }
+              if (nr>=0&&nr<boardRows&&nc>=0&&nc<boardColumns&&board[nr][nc].isNotEmpty) { nb=true; break outer; }
             }
           }
           if (nb) c.add([r,cc]);
         }
       }
     }
-    if (c.isEmpty) c.add([boardSize~/2,boardSize~/2]);
+    if (c.isEmpty) c.add([boardRows~/2,boardColumns~/2]);
     return c;
   }
 
   List<List<int>> _topMoves(int k) {
     final list = <MapEntry<List<int>,int>>[];
-    for (int r = 0; r < boardSize; r++) {
-      for (int c = 0; c < boardSize; c++) {
+    for (int r = 0; r < boardRows; r++) {
+      for (int c = 0; c < boardColumns; c++) {
         if (board[r][c].isEmpty) {
           list.add(MapEntry([r,c],_scoreCell(r,c)));
         }
@@ -1052,7 +1068,7 @@ class _CaroGameScreenState extends State<CaroGameScreen>
     for (int i = 0; i < min(k,list.length); i++) {
       res.add(list[i].key);
     }
-    return res.isNotEmpty ? res : [[boardSize~/2,boardSize~/2]];
+    return res.isNotEmpty ? res : [[boardRows~/2,boardColumns~/2]];
   }
 
   int _scoreCell(int row, int col) {
@@ -1079,11 +1095,11 @@ class _CaroGameScreenState extends State<CaroGameScreen>
   int _evalLine(int row, int col, int dr, int dc, String p) {
     int cnt = 1, open = 0;
     int r = row + dr, c = col + dc;
-    while (r >= 0 && r < boardSize && c >= 0 && c < boardSize && board[r][c] == p) { cnt++; r += dr; c += dc; }
-    if (r >= 0 && r < boardSize && c >= 0 && c < boardSize && board[r][c] == '') open++;
+    while (r >= 0 && r < boardRows && c >= 0 && c < boardColumns && board[r][c] == p) { cnt++; r += dr; c += dc; }
+    if (r >= 0 && r < boardRows && c >= 0 && c < boardColumns && board[r][c] == '') open++;
     r = row - dr; c = col - dc;
-    while (r >= 0 && r < boardSize && c >= 0 && c < boardSize && board[r][c] == p) { cnt++; r -= dr; c -= dc; }
-    if (r >= 0 && r < boardSize && c >= 0 && c < boardSize && board[r][c] == '') open++;
+    while (r >= 0 && r < boardRows && c >= 0 && c < boardColumns && board[r][c] == p) { cnt++; r -= dr; c -= dc; }
+    if (r >= 0 && r < boardRows && c >= 0 && c < boardColumns && board[r][c] == '') open++;
     
     if (cnt >= 5) return 100000;
     
@@ -1111,7 +1127,7 @@ class _CaroGameScreenState extends State<CaroGameScreen>
   }
 
   List<List<String>> _emptyBoard() =>
-      List.generate(boardSize, (_) => List.generate(boardSize, (_) => ''));
+      List.generate(boardRows, (_) => List.generate(boardColumns, (_) => ''));
 
   List<dynamic> _boardToJson(List<List<String>> b) =>
       b.map((row) => row.toList()).toList();
@@ -1205,6 +1221,7 @@ class _CaroGameScreenState extends State<CaroGameScreen>
 
       final updated = await supabase.from('matches').select().eq('id', matchId).single();
 
+      final newBoard = _boardFromJson(updated['board'] as List);
       setState(() {
         _matchId = matchId;
         _roomCode = code;
@@ -1215,8 +1232,10 @@ class _CaroGameScreenState extends State<CaroGameScreen>
         _isOnlineConnecting = false;
         gameMode = 'Online';
         isGameStarted = true;
+        boardRows = newBoard.length;
+        boardColumns = newBoard.isNotEmpty ? newBoard[0].length : 0;
         _initGame();
-        board = _boardFromJson(updated['board'] as List);
+        board = newBoard;
         currentPlayer = updated['current_player'] as String? ?? 'X';
       });
       _subscribeToMatch(matchId);
@@ -1276,6 +1295,9 @@ class _CaroGameScreenState extends State<CaroGameScreen>
       });
     }
 
+    final newRows = newBoard.length;
+    final newCols = newBoard.isNotEmpty ? newBoard[0].length : 0;
+
     // Detect opponent's move by comparing boards
     if (remoteLastRow != null && remoteLastCol != null) {
       final localCell = board[remoteLastRow][remoteLastCol];
@@ -1286,6 +1308,8 @@ class _CaroGameScreenState extends State<CaroGameScreen>
         final mover = remoteCell;
         // Update local board state first
         setState(() {
+          boardRows = newRows;
+          boardColumns = newCols;
           board = newBoard;
           currentPlayer = newCurrentPlayer;
           lastMoveRow = remoteLastRow;
@@ -1320,10 +1344,26 @@ class _CaroGameScreenState extends State<CaroGameScreen>
       } else {
         // Sync state without animation (e.g. on reconnect)
         setState(() {
+          boardRows = newRows;
+          boardColumns = newCols;
           board = newBoard;
           currentPlayer = newCurrentPlayer;
           lastMoveRow = remoteLastRow;
           lastMoveCol = remoteLastCol;
+          if (newWinner == null || newWinner.isEmpty) {
+            if (isGameOver) {
+              isGameOver = false;
+              winner = '';
+              winningLine = [];
+              _clearAllEffects();
+            }
+          } else {
+            isGameOver = true;
+            winner = newWinner;
+            if (newWinner != 'Draw' && newWinLine != null) {
+              winningLine = newWinLine.map<List<int>>((e) => (e as List).map<int>((v) => v as int).toList()).toList();
+            }
+          }
         });
       }
     }
@@ -1394,8 +1434,8 @@ class _CaroGameScreenState extends State<CaroGameScreen>
         'last_move_row': r,
         'last_move_col': c,
         'status': isGameOver ? 'finished' : 'playing',
-        'winner': ?winnerVal,
-        'winning_line': ?winLineVal,
+        'winner': winnerVal,
+        'winning_line': winLineVal,
         'updated_at': DateTime.now().toUtc().toIso8601String(),
       }).eq('id', _matchId!);
     } catch (e) {
@@ -1623,137 +1663,7 @@ class _CaroGameScreenState extends State<CaroGameScreen>
     );
   }
 
-  // ── Online Panel (inline in setup screen) ─────────────────────────────
-  Widget _buildOnlineSetupSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildSectionTitle('TẠO / THAM GIA PHÒNG'),
-        const SizedBox(height: 10),
-        const Text('Tên của bạn', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        TextField(
-          controller: _nicknameCtrl,
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            hintText: 'Nhập tên hiển thị...',
-            hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.3)),
-            filled: true,
-            fillColor: Colors.white.withValues(alpha: 0.06),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFF00C896), width: 1.5),
-            ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            prefixIcon: const Icon(Icons.person, color: Color(0xFF00C896), size: 18),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          'Tạo phòng: bạn nhận quân cờ đã chọn ở trên. Vào phòng: bạn nhận quân cờ còn lại.',
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.58), fontSize: 12, height: 1.35),
-        ),
-        const SizedBox(height: 12),
 
-        // Create Room button
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton.icon(
-            onPressed: _isOnlineConnecting ? null : _createRoom,
-            icon: _isOnlineConnecting
-              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : const Icon(Icons.add_circle_outline, color: Colors.white),
-            label: const Text('TẠO PHÒNG MỚI', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF00C896),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          ),
-        ),
-
-        const SizedBox(height: 16),
-        Row(children: [
-          Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.1))),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text('hoặc', style: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 12)),
-          ),
-          Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.1))),
-        ]),
-        const SizedBox(height: 16),
-
-        // Join room
-        const Text('Mã phòng', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(
-            child: TextField(
-              controller: _roomCodeCtrl,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 3, fontSize: 16),
-              textCapitalization: TextCapitalization.characters,
-              decoration: InputDecoration(
-                hintText: 'XXXXXX',
-                hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.2), letterSpacing: 3),
-                filled: true,
-                fillColor: Colors.white.withValues(alpha: 0.06),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
-                ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: const BorderSide(color: Color(0xFF6C63FF), width: 1.5),
-                ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          ElevatedButton(
-            onPressed: _isOnlineConnecting ? null : _joinRoom,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF6C63FF),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            child: _isOnlineConnecting
-              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : const Text('VÀO', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-          ),
-        ]),
-
-        if (_onlineError.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFF2D55).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFFF2D55).withValues(alpha: 0.3)),
-            ),
-            child: Row(children: [
-              const Icon(Icons.error_outline, color: Color(0xFFFF2D55), size: 16),
-              const SizedBox(width: 8),
-              Expanded(child: Text(_onlineError, style: const TextStyle(color: Color(0xFFFF2D55), fontSize: 12))),
-            ]),
-          ),
-        ],
-      ],
-    );
-  }
 
   // ── Waiting for opponent banner ─────────────────────────────────────
   Widget _buildWaitingBanner() {
@@ -1830,332 +1740,7 @@ class _CaroGameScreenState extends State<CaroGameScreen>
     );
   }
 
-  // ══════════════════════════════════════════════════════════
-  //  SETUP SCREEN (MÀN HÌNH CẤU HÌNH TRẬN ĐẤU)
-  // ══════════════════════════════════════════════════════════
-
-  Widget _defaultAvatarIcon() {
-    return Container(
-      color: Colors.black,
-      child: Center(
-        child: Text(
-          widget.userEmail.isNotEmpty ? widget.userEmail[0].toUpperCase() : '?',
-          style: const TextStyle(
-            color: Color(0xFF00E5FF),
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-    );
-  }
-
-  // Hàm xây dựng màn hình Setup tùy chỉnh trước khi bắt đầu game
-  Widget _buildSetupScreen() {
-    return Scaffold(
-      body: Container(
-        // Hiệu ứng Gradient động mượt mà làm nền background cho game
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft, end: Alignment.bottomRight,
-            colors: [Color(0xFF0F0C20), Color(0xFF15102A), Color(0xFF06040A)],
-          ),
-        ),
-        child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 500),
-                // Thẻ Card thiết kế dạng kính mờ (Glassmorphism) cực kỳ Premium
-                child: Card(
-                  color: const Color(0xFF17132E).withValues(alpha: 0.92),
-                  elevation: 24,
-                  shadowColor: Colors.black.withValues(alpha: 0.6),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                    side: BorderSide(color: Colors.white.withValues(alpha: 0.08)), // Viền sáng nhẹ tạo cảm giác nổi khối
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(28),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // Logo game Caro King với hiệu ứng ánh sáng Neon tỏa bóng
-                        const Center(
-                          child: Text(
-                            'CARO KING',
-                            style: TextStyle(
-                              fontSize: 40,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.white,
-                              letterSpacing: 4,
-                              shadows: [
-                                Shadow(color: Color(0xFF00E5FF), blurRadius: 12),
-                                Shadow(color: Colors.indigoAccent, blurRadius: 20),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Center(
-                          child: Text(
-                            'CẤU HÌNH TRẬN ĐẤU',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.5),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 2,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Mini Profile Card
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => ProfileScreen(userEmail: widget.userEmail),
-                              ),
-                            ).then((_) => _loadUserProfile());
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.04),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: const Color(0xFF00E5FF).withValues(alpha: 0.18)),
-                            ),
-                            child: Row(
-                              children: [
-                                // Avatar
-                                Container(
-                                  width: 42,
-                                  height: 42,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: const LinearGradient(
-                                      colors: [Color(0xFF6C63FF), Color(0xFF00E5FF)],
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                    ),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFF6C63FF).withValues(alpha: 0.35),
-                                        blurRadius: 8,
-                                        spreadRadius: 1,
-                                      ),
-                                    ],
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(2),
-                                    child: ClipOval(
-                                      child: _cachedAvatarBase64 != null
-                                          ? Image.memory(
-                                              base64Decode(_cachedAvatarBase64!),
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (context, error, stackTrace) => _defaultAvatarIcon(),
-                                            )
-                                          : _defaultAvatarIcon(),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                // Name & email
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        _displayName.isNotEmpty ? _displayName : widget.userEmail,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      if (_displayName.isNotEmpty)
-                                        Text(
-                                          widget.userEmail,
-                                          style: TextStyle(
-                                            color: Colors.white.withValues(alpha: 0.4),
-                                            fontSize: 11,
-                                          ),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                                // Arrow icon
-                                const Icon(Icons.chevron_right_rounded, color: Color(0xFF00E5FF), size: 20),
-                              ],
-                            ),
-                          ),
-                        ),
-
-                        const SizedBox(height: 28),
-
-                        // Phần 1: Lựa chọn Chế độ chơi
-                        _buildSectionTitle('CHẾ ĐỘ CHƠI'),
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(child: _buildModeSelectorCard('PvP', '👥', '2 Người')),
-                            const SizedBox(width: 10),
-                            Expanded(child: _buildModeSelectorCard('PvE', '🤖', 'Với Máy')),
-                            const SizedBox(width: 10),
-                            Expanded(child: _buildModeSelectorCard('Online', '🌐', 'Online')),
-                          ],
-                        ),
-                        const SizedBox(height: 22),
-
-                        // Phần 2: Kích thước bản đồ (Từ 20x20 đến 50x50)
-                        _buildSectionTitle('KÍCH THƯỚC BẢN ĐỒ'),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Số ô: ${boardSize}x$boardSize',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
-                            ),
-                            Text(
-                              '(${boardSize * boardSize} ô cờ)',
-                              style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12),
-                            ),
-                          ],
-                        ),
-                        SliderTheme(
-                          data: SliderTheme.of(context).copyWith(
-                            activeTrackColor: const Color(0xFF6C63FF),
-                            inactiveTrackColor: Colors.white.withValues(alpha: 0.08),
-                            thumbColor: const Color(0xFF00E5FF),
-                            overlayColor: const Color(0xFF00E5FF).withValues(alpha: 0.15),
-                            valueIndicatorColor: const Color(0xFF6C63FF),
-                            valueIndicatorTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                          ),
-                          child: Slider(
-                            value: boardSize.toDouble(),
-                            min: 20,
-                            max: 50,
-                            divisions: 30,
-                            label: '${boardSize}x$boardSize',
-                            onChanged: (val) {
-                              setState(() {
-                                boardSize = val.toInt();
-                              });
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-
-                        // Phần 3: Lựa chọn Quân cờ (Chỉ hiển thị cho Máy hoặc Online)
-                        if (gameMode == 'PvE' || gameMode == 'Online') ...[
-                          _buildSectionTitle('CHỌN BÊN CỦA BẠN'),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _buildSymbolSelectorCard('X', const Color(0xFF00E5FF)),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: _buildSymbolSelectorCard('O', const Color(0xFFFF2D55)),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 22),
-                        ],
-
-                        // Phần 4: Độ khó máy (Chỉ hiển thị cho Máy - PvE)
-                        if (gameMode == 'PvE') ...[
-                          _buildSectionTitle('ĐỘ KHÓ CỦA MÁY'),
-                          const SizedBox(height: 10),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            alignment: WrapAlignment.center,
-                            children: [
-                              _buildDifficultyBadgeWidget('Easy', 'Dễ', Colors.green),
-                              _buildDifficultyBadgeWidget('Medium', 'Vừa', Colors.orange),
-                              _buildDifficultyBadgeWidget('Hard', 'Khó', Colors.redAccent),
-                              _buildDifficultyBadgeWidget('Asian', 'Châu Á 👑', const Color(0xFFFF2D55)),
-                            ],
-                          ),
-                          const SizedBox(height: 24),
-                        ],
-
-                        // Online: hiển thị form tạo/tham gia phòng inline
-                        if (gameMode == 'Online') ...[
-                          const SizedBox(height: 8),
-                          _buildOnlineSetupSection(),
-                        ],
-
-                        // Nút bắt đầu cho PvP / PvE
-                        if (gameMode != 'Online') ...[
-                          const SizedBox(height: 8),
-                          ElevatedButton(
-                            onPressed: () {
-                              setState(() {
-                                aiSymbol = playerSymbol == 'X' ? 'O' : 'X';
-                                isGameStarted = true;
-                                _initGame();
-                              });
-                            },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF6C63FF),
-                              padding: const EdgeInsets.symmetric(vertical: 16),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                              shadowColor: const Color(0xFF6C63FF).withValues(alpha: 0.4),
-                              elevation: 8,
-                            ),
-                            child: const Text(
-                              'BẮT ĐẦU TRẬN ĐẤU',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.5,
-                              ),
-                            ),
-                          ),
-                        ],
-                        
-                        const SizedBox(height: 16),
-                        TextButton.icon(
-                          onPressed: _signOut,
-                          icon: const Icon(Icons.logout, size: 16, color: Colors.white38),
-                          label: const Text('Đăng xuất tài khoản', style: TextStyle(color: Colors.white38, fontSize: 12)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionTitle(String title) {
-    return Text(
-      title,
-      style: TextStyle(
-        color: Colors.white.withValues(alpha: 0.6),
-        fontSize: 11,
-        fontWeight: FontWeight.bold,
-        letterSpacing: 1.5,
-      ),
-    );
-  }
-
-  Widget _buildModeSelectorCard(String mode, String emoji, String label) {
+  Widget _buildBottomSheetModeCard(String mode, String emoji, String label, StateSetter setSheetState) {
     final isSelected = gameMode == mode;
     final themeColor = mode == 'Online' ? const Color(0xFF00C896) : const Color(0xFF6C63FF);
     return GestureDetector(
@@ -2163,6 +1748,7 @@ class _CaroGameScreenState extends State<CaroGameScreen>
         setState(() {
           gameMode = mode;
         });
+        setSheetState(() {});
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
@@ -2196,13 +1782,14 @@ class _CaroGameScreenState extends State<CaroGameScreen>
     );
   }
 
-  Widget _buildSymbolSelectorCard(String sym, Color color) {
+  Widget _buildBottomSheetSymbolCard(String sym, Color color, StateSetter setSheetState) {
     final isSelected = playerSymbol == sym;
     return GestureDetector(
       onTap: () {
         setState(() {
           playerSymbol = sym;
         });
+        setSheetState(() {});
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
@@ -2233,13 +1820,14 @@ class _CaroGameScreenState extends State<CaroGameScreen>
     );
   }
 
-  Widget _buildDifficultyBadgeWidget(String diff, String label, Color color) {
+  Widget _buildBottomSheetDifficultyBadge(String diff, String label, Color color, StateSetter setSheetState) {
     final isSelected = difficulty == diff;
     return GestureDetector(
       onTap: () {
         setState(() {
           difficulty = diff;
         });
+        setSheetState(() {});
       },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
@@ -2267,11 +1855,615 @@ class _CaroGameScreenState extends State<CaroGameScreen>
     );
   }
 
+  Widget _buildBottomSheetOnlineSetupSection(StateSetter setSheetState) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSectionTitle('TẠO / THAM GIA PHÒNG'),
+        const SizedBox(height: 10),
+        const Text('Tên của bạn', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _nicknameCtrl,
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            hintText: 'Nhập tên hiển thị...',
+            hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.3)),
+            filled: true,
+            fillColor: Colors.white.withValues(alpha: 0.06),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFF00C896), width: 1.5),
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            prefixIcon: const Icon(Icons.person, color: Color(0xFF00C896), size: 18),
+          ),
+          onChanged: (_) {
+            setSheetState(() {});
+          },
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'Tạo phòng: bạn nhận quân cờ đã chọn ở trên. Vào phòng: bạn nhận quân cờ còn lại.',
+          style: TextStyle(color: Colors.white.withValues(alpha: 0.58), fontSize: 12, height: 1.35),
+        ),
+        const SizedBox(height: 12),
+
+        // Create Room button
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton.icon(
+            onPressed: _isOnlineConnecting
+              ? null
+              : () async {
+                  setSheetState(() { _isOnlineConnecting = true; _onlineError = ''; });
+                  await _createRoom();
+                  if (mounted) {
+                    setSheetState(() { _isOnlineConnecting = false; });
+                    if (isGameStarted) {
+                      Navigator.pop(context); // close bottom sheet
+                    }
+                  }
+                },
+            icon: _isOnlineConnecting
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : const Icon(Icons.add_circle_outline, color: Colors.white),
+            label: const Text('TẠO PHÒNG MỚI', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF00C896),
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 16),
+        Row(children: [
+          Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.1))),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text('hoặc', style: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 12)),
+          ),
+          Expanded(child: Divider(color: Colors.white.withValues(alpha: 0.1))),
+        ]),
+        const SizedBox(height: 16),
+
+        // Join room
+        const Text('Mã phòng', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            child: TextField(
+              controller: _roomCodeCtrl,
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, letterSpacing: 3, fontSize: 16),
+              textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(
+                hintText: 'XXXXXX',
+                hintStyle: TextStyle(color: Colors.white.withValues(alpha: 0.2), letterSpacing: 3),
+                filled: true,
+                fillColor: Colors.white.withValues(alpha: 0.06),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFF6C63FF), width: 1.5),
+                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              ),
+              onChanged: (_) {
+                setSheetState(() {});
+              },
+            ),
+          ),
+          const SizedBox(width: 10),
+          ElevatedButton(
+            onPressed: _isOnlineConnecting
+              ? null
+              : () async {
+                  setSheetState(() { _isOnlineConnecting = true; _onlineError = ''; });
+                  await _joinRoom();
+                  if (mounted) {
+                    setSheetState(() { _isOnlineConnecting = false; });
+                    if (isGameStarted) {
+                      Navigator.pop(context); // close bottom sheet
+                    }
+                  }
+                },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF6C63FF),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            child: _isOnlineConnecting
+              ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : const Text('VÀO', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ]),
+
+        if (_onlineError.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFF2D55).withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFFF2D55).withValues(alpha: 0.3)),
+            ),
+            child: Row(children: [
+              const Icon(Icons.error_outline, color: Color(0xFFFF2D55), size: 16),
+              const SizedBox(width: 8),
+              Expanded(child: Text(_onlineError, style: const TextStyle(color: Color(0xFFFF2D55), fontSize: 12))),
+            ]),
+          ),
+        ],
+      ],
+    );
+  }
+
+  void _showSetupBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final double keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
+            return Container(
+              padding: EdgeInsets.only(bottom: keyboardHeight),
+              decoration: BoxDecoration(
+                color: const Color(0xFF17132E),
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Handle bar
+                    Center(
+                      child: Container(
+                        width: 48,
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Header
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Thiết lập trận đấu',
+                          style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, color: Colors.white70),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+
+                    // 1. Chế độ chơi
+                    _buildSectionTitle('CHẾ ĐỘ CHƠI'),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(child: _buildBottomSheetModeCard('PvP', '👥', '2 Người', setSheetState)),
+                        const SizedBox(width: 10),
+                        Expanded(child: _buildBottomSheetModeCard('PvE', '🤖', 'Với Máy', setSheetState)),
+                        const SizedBox(width: 10),
+                        Expanded(child: _buildBottomSheetModeCard('Online', '🌐', 'Online', setSheetState)),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    // 2. Kích thước bàn
+                    _buildSectionTitle('KÍCH THƯỚC BÀN'),
+                    const SizedBox(height: 12),
+                    // Width Slider
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Chiều rộng:', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                        Text('$boardColumns ô', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                      ],
+                    ),
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        activeTrackColor: const Color(0xFF6C63FF),
+                        inactiveTrackColor: Colors.white.withValues(alpha: 0.08),
+                        thumbColor: const Color(0xFF00E5FF),
+                        overlayColor: const Color(0xFF00E5FF).withValues(alpha: 0.15),
+                        valueIndicatorColor: const Color(0xFF6C63FF),
+                        valueIndicatorTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
+                      child: Slider(
+                        value: boardColumns.toDouble(),
+                        min: 20,
+                        max: 50,
+                        divisions: 30,
+                        label: '$boardColumns',
+                        onChanged: (val) {
+                          setState(() {
+                            boardColumns = val.toInt();
+                          });
+                          setSheetState(() {});
+                        },
+                      ),
+                    ),
+                    // Height Slider
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Chiều cao:', style: TextStyle(color: Colors.white70, fontSize: 13)),
+                        Text('$boardRows ô', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                      ],
+                    ),
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        activeTrackColor: const Color(0xFF6C63FF),
+                        inactiveTrackColor: Colors.white.withValues(alpha: 0.08),
+                        thumbColor: const Color(0xFF00E5FF),
+                        overlayColor: const Color(0xFF00E5FF).withValues(alpha: 0.15),
+                        valueIndicatorColor: const Color(0xFF6C63FF),
+                        valueIndicatorTextStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
+                      child: Slider(
+                        value: boardRows.toDouble(),
+                        min: 20,
+                        max: 50,
+                        divisions: 30,
+                        label: '$boardRows',
+                        onChanged: (val) {
+                          setState(() {
+                            boardRows = val.toInt();
+                          });
+                          setSheetState(() {});
+                        },
+                      ),
+                    ),
+                    // Summary line
+                    Center(
+                      child: Text(
+                        'Rộng $boardColumns × Cao $boardRows · ${boardColumns * boardRows} ô',
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 13, fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // 3. Tùy chọn theo chế độ
+                    if (gameMode == 'PvE' || gameMode == 'Online') ...[
+                      _buildSectionTitle('CHỌN BÊN CỦA BẠN'),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildBottomSheetSymbolCard('X', const Color(0xFF00E5FF), setSheetState),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: _buildBottomSheetSymbolCard('O', const Color(0xFFFF2D55), setSheetState),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                    ],
+
+                    if (gameMode == 'PvE') ...[
+                      _buildSectionTitle('ĐỘ KHÓ CỦA MÁY'),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          _buildBottomSheetDifficultyBadge('Easy', 'Dễ', Colors.green, setSheetState),
+                          _buildBottomSheetDifficultyBadge('Medium', 'Vừa', Colors.orange, setSheetState),
+                          _buildBottomSheetDifficultyBadge('Hard', 'Khó', Colors.redAccent, setSheetState),
+                          _buildBottomSheetDifficultyBadge('Asian', 'Châu Á 👑', const Color(0xFFFF2D55), setSheetState),
+                        ],
+                      ),
+                      const SizedBox(height: 28),
+                    ],
+
+                    if (gameMode == 'Online') ...[
+                      _buildBottomSheetOnlineSetupSection(setSheetState),
+                      const SizedBox(height: 24),
+                    ],
+
+                    // 4. Nút Hành động
+                    if (gameMode != 'Online') ...[
+                      ElevatedButton(
+                        onPressed: () {
+                          setState(() {
+                            aiSymbol = playerSymbol == 'X' ? 'O' : 'X';
+                            isGameStarted = true;
+                            _initGame();
+                          });
+                          Navigator.pop(context);
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF6C63FF),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          shadowColor: const Color(0xFF6C63FF).withValues(alpha: 0.4),
+                          elevation: 8,
+                        ),
+                        child: const Text(
+                          'BẮT ĐẦU TRẬN ĐẤU',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildMainScreen() {
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [Color(0xFF0F0C20), Color(0xFF15102A), Color(0xFF06040A)],
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Logo CARO KING
+                    const Center(
+                      child: Text(
+                        'CARO KING',
+                        style: TextStyle(
+                          fontSize: 48,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                          letterSpacing: 4,
+                          shadows: [
+                            Shadow(color: Color(0xFF00E5FF), blurRadius: 15),
+                            Shadow(color: Colors.indigoAccent, blurRadius: 25),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Center(
+                      child: Text(
+                        'ĐỈNH CAO TRÍ TUỆ',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.5),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 3,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 60),
+
+                    // Card nút Chơi mới
+                    GestureDetector(
+                      onTap: _showSetupBottomSheet,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF6C63FF), Color(0xFF00E5FF)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF6C63FF).withValues(alpha: 0.4),
+                              blurRadius: 20,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.play_arrow_rounded, size: 36, color: Colors.white),
+                            SizedBox(width: 12),
+                            Text(
+                              'CHƠI MỚI',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Lối tắt Profile & Đăng xuất
+                    Row(
+                      children: [
+                        // Hồ sơ
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ProfileScreen(userEmail: widget.userEmail),
+                                ),
+                              ).then((_) => _loadUserProfile());
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.04),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                              ),
+                              child: const Column(
+                                children: [
+                                  Icon(Icons.manage_accounts, color: Color(0xFF00E5FF), size: 24),
+                                  SizedBox(height: 8),
+                                  Text(
+                                    'Hồ sơ',
+                                    style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        // Đăng xuất
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: _signOut,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.04),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+                              ),
+                              child: const Column(
+                                children: [
+                                  Icon(Icons.logout, color: Color(0xFFFF2D55), size: 24),
+                                  SizedBox(height: 8),
+                                  Text(
+                                    'Đăng xuất',
+                                    style: TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.bold),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 48),
+
+                    // Profile footer
+                    Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_cachedAvatarBase64 != null) ...[
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  colors: [Color(0xFF6C63FF), Color(0xFF00E5FF)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(2),
+                                child: ClipOval(
+                                  child: Image.memory(
+                                    base64Decode(_cachedAvatarBase64!),
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) => _defaultAvatarIcon(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                          Text(
+                            _displayName.isNotEmpty ? _displayName : widget.userEmail,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          if (_displayName.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              widget.userEmail,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.3),
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Text(
+      title,
+      style: TextStyle(
+        color: Colors.white.withValues(alpha: 0.6),
+        fontSize: 11,
+        fontWeight: FontWeight.bold,
+        letterSpacing: 1.5,
+      ),
+    );
+  }
+
+
+
   // ── BUILD ─────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     if (!isGameStarted) {
-      return _buildSetupScreen();
+      return _buildMainScreen();
     }
 
     return Scaffold(
@@ -2332,15 +2524,15 @@ class _CaroGameScreenState extends State<CaroGameScreen>
                               }, */
                               constrained: false,
                               child: SizedBox(
-                                width: boardSize * _cellSize,
-                                height: boardSize * _cellSize,
+                                width: boardColumns * _cellSize,
+                                height: boardRows * _cellSize,
                                 child: Stack(children: [
                                   // Grid
                                   Column(
                                     mainAxisSize: MainAxisSize.min,
-                                    children: List.generate(boardSize, (r) => Row(
+                                    children: List.generate(boardRows, (r) => Row(
                                       mainAxisSize: MainAxisSize.min,
-                                      children: List.generate(boardSize, (c) {
+                                      children: List.generate(boardColumns, (c) {
                                         final val = board[r][c];
                                         final isWin = winningLine.any((cell)=>cell[0]==r&&cell[1]==c);
                                         final isLast = lastMoveRow==r&&lastMoveCol==c;
@@ -2364,8 +2556,8 @@ class _CaroGameScreenState extends State<CaroGameScreen>
                                         child: ShockwaveOverlay(
                                           animation: _shockwaveCtrl!,
                                           winner: winner,
-                                          boardWidth: boardSize * _cellSize,
-                                          boardHeight: boardSize * _cellSize,
+                                          boardWidth: boardColumns * _cellSize,
+                                          boardHeight: boardRows * _cellSize,
                                         ),
                                       ),
                                     ),
@@ -2443,7 +2635,7 @@ class _CaroGameScreenState extends State<CaroGameScreen>
                           const Text('CARO KING', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900,
                               color: Colors.white, letterSpacing: 2,
                               shadows: [Shadow(color: Color(0xFF00E5FF), blurRadius: 12)])),
-                          Text('BẢN ĐỒ LỚN ${boardSize}x$boardSize',
+                          Text('BẢN ĐỒ LỚN ${boardColumns}x$boardRows',
                               style: TextStyle(fontSize: 9, color: Colors.white.withValues(alpha: 0.5), letterSpacing: 1.4)),
                         ]),
                         Container(width: 1, height: 36, color: Colors.white12),
@@ -3650,511 +3842,508 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
               ),
               padding: const EdgeInsets.all(24.0),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Profile Avatar with Neon Borders
-                    Center(
-                      child: GestureDetector(
-                        onTap: _isAvatarLoading ? null : _showAvatarSourceSheet,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Profile Avatar with Neon Borders
+                  Center(
+                    child: GestureDetector(
+                      onTap: _isAvatarLoading ? null : _showAvatarSourceSheet,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Container(
+                            width: 104,
+                            height: 104,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF6C63FF), Color(0xFF00E5FF)],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF6C63FF).withValues(alpha: 0.4),
+                                  blurRadius: 12,
+                                  spreadRadius: 2,
+                                ),
+                              ],
+                            ),
+                            child: Center(
+                              child: Container(
+                                width: 98,
+                                height: 98,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.black,
+                                ),
+                                child: ClipOval(
+                                  child: _avatarBase64 != null
+                                      ? Image.memory(
+                                          base64Decode(_avatarBase64!),
+                                          fit: BoxFit.cover,
+                                          width: 98,
+                                          height: 98,
+                                          errorBuilder: (context, error, stackTrace) => const Center(
+                                            child: Icon(Icons.person, color: Color(0xFF00E5FF), size: 48),
+                                          ),
+                                        )
+                                      : Center(
+                                          child: Text(
+                                            widget.userEmail.isNotEmpty
+                                                ? widget.userEmail[0].toUpperCase()
+                                                : '?',
+                                            style: const TextStyle(
+                                              color: Color(0xFF00E5FF),
+                                              fontSize: 36,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (_isAvatarLoading)
                             Container(
                               width: 104,
                               height: 104,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                gradient: const LinearGradient(
-                                  colors: [Color(0xFF6C63FF), Color(0xFF00E5FF)],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
+                                color: Colors.black.withValues(alpha: 0.5),
+                              ),
+                              child: const Center(
+                                child: CircularProgressIndicator(
+                                  color: Color(0xFF00E5FF),
+                                  strokeWidth: 3,
                                 ),
+                              ),
+                            ),
+                          Positioned(
+                            bottom: 0,
+                            right: 0,
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Color(0xFF6C63FF),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: const Color(0xFF6C63FF).withValues(alpha: 0.4),
-                                    blurRadius: 12,
-                                    spreadRadius: 2,
+                                    color: Colors.black26,
+                                    blurRadius: 4,
+                                    offset: Offset(0, 2),
                                   ),
                                 ],
                               ),
-                              child: Center(
-                                child: Container(
-                                  width: 98,
-                                  height: 98,
-                                  decoration: const BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Colors.black,
-                                  ),
-                                  child: ClipOval(
-                                    child: _avatarBase64 != null
-                                        ? Image.memory(
-                                            base64Decode(_avatarBase64!),
-                                            fit: BoxFit.cover,
-                                            width: 98,
-                                            height: 98,
-                                            errorBuilder: (context, error, stackTrace) => const Center(
-                                              child: Icon(Icons.person, color: Color(0xFF00E5FF), size: 48),
-                                            ),
-                                          )
-                                        : Center(
-                                            child: Text(
-                                              widget.userEmail.isNotEmpty
-                                                  ? widget.userEmail[0].toUpperCase()
-                                                  : '?',
-                                              style: const TextStyle(
-                                                color: Color(0xFF00E5FF),
-                                                fontSize: 36,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ),
-                                  ),
-                                ),
+                              child: const Icon(
+                                Icons.camera_alt,
+                                size: 16,
+                                color: Colors.white,
                               ),
-                            ),
-                            if (_isAvatarLoading)
-                              Container(
-                                width: 104,
-                                height: 104,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Colors.black.withValues(alpha: 0.5),
-                                ),
-                                child: const Center(
-                                  child: CircularProgressIndicator(
-                                    color: Color(0xFF00E5FF),
-                                    strokeWidth: 3,
-                                  ),
-                                ),
-                              ),
-                            Positioned(
-                              bottom: 0,
-                              right: 0,
-                              child: Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: Color(0xFF6C63FF),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black26,
-                                      blurRadius: 4,
-                                      offset: Offset(0, 2),
-                                    ),
-                                  ],
-                                ),
-                                child: const Icon(
-                                  Icons.camera_alt,
-                                  size: 16,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    // Email Info
-                    Row(
-                      children: [
-                        const Icon(Icons.account_circle_outlined, size: 20, color: Color(0xFF00E5FF)),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            widget.userEmail,
-                            style: const TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w500),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
-                    const Divider(color: Colors.white12, height: 1),
-                    const SizedBox(height: 24),
-
-                    // ══════════════════════════════════════
-                    // SECTION: THÔNG TIN CÁ NHÂN
-                    // ══════════════════════════════════════
-                    Form(
-                      key: _personalInfoFormKey,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Section header
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(6),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF00E5FF).withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: const Icon(Icons.person_outline, size: 16, color: Color(0xFF00E5FF)),
-                              ),
-                              const SizedBox(width: 10),
-                              const Text(
-                                'THÔNG TIN CÁ NHÂN',
-                                style: TextStyle(
-                                  color: Color(0xFF00E5FF),
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1.2,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Tên hiển thị
-                          TextFormField(
-                            controller: _displayNameController,
-                            style: const TextStyle(color: Colors.white),
-                            decoration: InputDecoration(
-                              labelText: 'Tên hiển thị',
-                              labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
-                              prefixIcon: const Icon(Icons.badge_outlined, color: Colors.white38, size: 18),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Colors.white12),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Color(0xFF6C63FF)),
-                              ),
-                              errorBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Colors.redAccent),
-                              ),
-                              focusedErrorBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Colors.redAccent),
-                              ),
-                            ),
-                            validator: (val) {
-                              if (val != null && val.trim().isNotEmpty && val.trim().length < 2) {
-                                return 'Tên hiển thị phải có ít nhất 2 ký tự';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Số điện thoại
-                          TextFormField(
-                            controller: _phoneController,
-                            style: const TextStyle(color: Colors.white),
-                            keyboardType: TextInputType.phone,
-                            decoration: InputDecoration(
-                              labelText: 'Số điện thoại',
-                              labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
-                              prefixIcon: const Icon(Icons.phone_outlined, color: Colors.white38, size: 18),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Colors.white12),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Color(0xFF6C63FF)),
-                              ),
-                              errorBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Colors.redAccent),
-                              ),
-                              focusedErrorBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Colors.redAccent),
-                              ),
-                            ),
-                            validator: (val) {
-                              if (val != null && val.trim().isNotEmpty) {
-                                final cleaned = val.trim().replaceAll(RegExp(r'[\s\-\(\)]'), '');
-                                if (!RegExp(r'^[0-9+]{9,15}$').hasMatch(cleaned)) {
-                                  return 'Số điện thoại không hợp lệ';
-                                }
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Ngày sinh (Date Picker)
-                          GestureDetector(
-                            onTap: _pickBirthDate,
-                            child: AbsorbPointer(
-                              child: TextFormField(
-                                style: const TextStyle(color: Colors.white),
-                                readOnly: true,
-                                controller: TextEditingController(
-                                  text: _selectedBirthDate != null
-                                      ? '${_selectedBirthDate!.day.toString().padLeft(2, '0')}/${_selectedBirthDate!.month.toString().padLeft(2, '0')}/${_selectedBirthDate!.year}'
-                                      : '',
-                                ),
-                                decoration: InputDecoration(
-                                  labelText: 'Ngày sinh',
-                                  labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
-                                  prefixIcon: const Icon(Icons.cake_outlined, color: Colors.white38, size: 18),
-                                  suffixIcon: const Icon(Icons.calendar_today_outlined, color: Colors.white38, size: 16),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(color: Colors.white12),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(color: Color(0xFF6C63FF)),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Giới tính (Dropdown)
-                          DropdownButtonFormField<String>(
-                            initialValue: _selectedGender,
-                            dropdownColor: const Color(0xFF1A1A2E),
-                            style: const TextStyle(color: Colors.white, fontSize: 14),
-                            icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white38),
-                            decoration: InputDecoration(
-                              labelText: 'Giới tính',
-                              labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
-                              prefixIcon: const Icon(Icons.wc_outlined, color: Colors.white38, size: 18),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Colors.white12),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Color(0xFF6C63FF)),
-                              ),
-                            ),
-                            items: _genderOptions.map((g) => DropdownMenuItem(
-                              value: g,
-                              child: Text(g, style: const TextStyle(color: Colors.white)),
-                            )).toList(),
-                            onChanged: (val) => setState(() => _selectedGender = val),
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Bio
-                          TextFormField(
-                            controller: _bioController,
-                            style: const TextStyle(color: Colors.white),
-                            maxLines: 3,
-                            maxLength: 200,
-                            decoration: InputDecoration(
-                              labelText: 'Giới thiệu bản thân',
-                              labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
-                              prefixIcon: const Padding(
-                                padding: EdgeInsets.only(bottom: 44),
-                                child: Icon(Icons.notes_outlined, color: Colors.white38, size: 18),
-                              ),
-                              counterStyle: const TextStyle(color: Colors.white24, fontSize: 11),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Colors.white12),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(color: Color(0xFF6C63FF)),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-
-                          // Nút Lưu thông tin
-                          ElevatedButton.icon(
-                            onPressed: _isPersonalInfoLoading ? null : _updatePersonalInfo,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF00E5FF).withValues(alpha: 0.15),
-                              foregroundColor: const Color(0xFF00E5FF),
-                              side: const BorderSide(color: Color(0xFF00E5FF), width: 1),
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              elevation: 0,
-                            ),
-                            icon: _isPersonalInfoLoading
-                                ? const SizedBox(
-                                    height: 16,
-                                    width: 16,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00E5FF)),
-                                  )
-                                : const Icon(Icons.save_outlined, size: 18),
-                            label: const Text(
-                              'LƯU THÔNG TIN',
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.2),
                             ),
                           ),
                         ],
                       ),
                     ),
-
-                    const SizedBox(height: 28),
-                    const Divider(color: Colors.white12, height: 1),
-                    const SizedBox(height: 24),
-
-                    // ══════════════════════════════════════
-                    // SECTION: ĐỔI MẬT KHẨU
-                    // ══════════════════════════════════════
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF6C63FF).withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: const Icon(Icons.lock_outline, size: 16, color: Color(0xFF6C63FF)),
+                  ),
+                  const SizedBox(height: 28),
+                  // Email Info
+                  Row(
+                    children: [
+                      const Icon(Icons.account_circle_outlined, size: 20, color: Color(0xFF00E5FF)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          widget.userEmail,
+                          style: const TextStyle(color: Colors.white70, fontSize: 14, fontWeight: FontWeight.w500),
                         ),
-                        const SizedBox(width: 10),
-                        const Text(
-                          'ĐỔI MẬT KHẨU',
-                          style: TextStyle(
-                            color: Color(0xFF6C63FF),
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  const Divider(color: Colors.white12, height: 1),
+                  const SizedBox(height: 24),
+
+                  // ══════════════════════════════════════
+                  // SECTION: THÔNG TIN CÁ NHÂN
+                  // ══════════════════════════════════════
+                  Form(
+                    key: _personalInfoFormKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Section header
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF00E5FF).withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.person_outline, size: 16, color: Color(0xFF00E5FF)),
+                            ),
+                            const SizedBox(width: 10),
+                            const Text(
+                              'THÔNG TIN CÁ NHÂN',
+                              style: TextStyle(
+                                color: Color(0xFF00E5FF),
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.2,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Tên hiển thị
+                        TextFormField(
+                          controller: _displayNameController,
+                          style: const TextStyle(color: Colors.white),
+                          decoration: InputDecoration(
+                            labelText: 'Tên hiển thị',
+                            labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
+                            prefixIcon: const Icon(Icons.badge_outlined, color: Colors.white38, size: 18),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Colors.white12),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Color(0xFF6C63FF)),
+                            ),
+                            errorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Colors.redAccent),
+                            ),
+                            focusedErrorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Colors.redAccent),
+                            ),
+                          ),
+                          validator: (val) {
+                            if (val != null && val.trim().isNotEmpty && val.trim().length < 2) {
+                              return 'Tên hiển thị phải có ít nhất 2 ký tự';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Số điện thoại
+                        TextFormField(
+                          controller: _phoneController,
+                          style: const TextStyle(color: Colors.white),
+                          keyboardType: TextInputType.phone,
+                          decoration: InputDecoration(
+                            labelText: 'Số điện thoại',
+                            labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
+                            prefixIcon: const Icon(Icons.phone_outlined, color: Colors.white38, size: 18),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Colors.white12),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Color(0xFF6C63FF)),
+                            ),
+                            errorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Colors.redAccent),
+                            ),
+                            focusedErrorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Colors.redAccent),
+                            ),
+                          ),
+                          validator: (val) {
+                            if (val != null && val.trim().isNotEmpty) {
+                              final cleaned = val.trim().replaceAll(RegExp(r'[\s\-\(\)]'), '');
+                              if (!RegExp(r'^[0-9+]{9,15}$').hasMatch(cleaned)) {
+                                return 'Số điện thoại không hợp lệ';
+                              }
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Ngày sinh (Date Picker)
+                        GestureDetector(
+                          onTap: _pickBirthDate,
+                          child: AbsorbPointer(
+                            child: TextFormField(
+                              style: const TextStyle(color: Colors.white),
+                              readOnly: true,
+                              controller: TextEditingController(
+                                text: _selectedBirthDate != null
+                                    ? '${_selectedBirthDate!.day.toString().padLeft(2, '0')}/${_selectedBirthDate!.month.toString().padLeft(2, '0')}/${_selectedBirthDate!.year}'
+                                    : '',
+                              ),
+                              decoration: InputDecoration(
+                                labelText: 'Ngày sinh',
+                                labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
+                                prefixIcon: const Icon(Icons.cake_outlined, color: Colors.white38, size: 18),
+                                suffixIcon: const Icon(Icons.calendar_today_outlined, color: Colors.white38, size: 16),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(color: Colors.white12),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  borderSide: const BorderSide(color: Color(0xFF6C63FF)),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Giới tính (Dropdown)
+                        DropdownButtonFormField<String>(
+                          initialValue: _selectedGender,
+                          dropdownColor: const Color(0xFF1A1A2E),
+                          style: const TextStyle(color: Colors.white, fontSize: 14),
+                          icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white38),
+                          decoration: InputDecoration(
+                            labelText: 'Giới tính',
+                            labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
+                            prefixIcon: const Icon(Icons.wc_outlined, color: Colors.white38, size: 18),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Colors.white12),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Color(0xFF6C63FF)),
+                            ),
+                          ),
+                          items: _genderOptions.map((g) => DropdownMenuItem(
+                            value: g,
+                            child: Text(g, style: const TextStyle(color: Colors.white)),
+                          )).toList(),
+                          onChanged: (val) => setState(() => _selectedGender = val),
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Bio
+                        TextFormField(
+                          controller: _bioController,
+                          style: const TextStyle(color: Colors.white),
+                          maxLines: 3,
+                          maxLength: 200,
+                          decoration: InputDecoration(
+                            labelText: 'Giới thiệu bản thân',
+                            labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
+                            prefixIcon: const Padding(
+                              padding: EdgeInsets.only(bottom: 44),
+                              child: Icon(Icons.notes_outlined, color: Colors.white38, size: 18),
+                            ),
+                            counterStyle: const TextStyle(color: Colors.white24, fontSize: 11),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Colors.white12),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                              borderSide: const BorderSide(color: Color(0xFF6C63FF)),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+
+                        // Nút Lưu thông tin
+                        ElevatedButton.icon(
+                          onPressed: _isPersonalInfoLoading ? null : _updatePersonalInfo,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF00E5FF).withValues(alpha: 0.15),
+                            foregroundColor: const Color(0xFF00E5FF),
+                            side: const BorderSide(color: Color(0xFF00E5FF), width: 1),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            elevation: 0,
+                          ),
+                          icon: _isPersonalInfoLoading
+                              ? const SizedBox(
+                                  height: 16,
+                                  width: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF00E5FF)),
+                                )
+                              : const Icon(Icons.save_outlined, size: 18),
+                          label: const Text(
+                            'LƯU THÔNG TIN',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, letterSpacing: 1.2),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 16),
+                  ),
 
-                    // Current Password
-                    TextFormField(
-                      controller: _currentPasswordController,
-                      obscureText: _obscureCurrent,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: InputDecoration(
-                        labelText: 'Mật khẩu hiện tại',
-                        labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
-                        prefixIcon: const Icon(Icons.lock_outline, color: Colors.white38, size: 18),
-                        suffixIcon: IconButton(
-                          icon: Icon(_obscureCurrent ? Icons.visibility_off : Icons.visibility, color: Colors.white38, size: 18),
-                          onPressed: () => setState(() => _obscureCurrent = !_obscureCurrent),
+                  const SizedBox(height: 28),
+                  const Divider(color: Colors.white12, height: 1),
+                  const SizedBox(height: 24),
+
+                  // ══════════════════════════════════════
+                  // SECTION: ĐỔI MẬT KHẨU
+                  // ══════════════════════════════════════
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF6C63FF).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Colors.white12),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFF6C63FF)),
-                        ),
-                        errorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Colors.redAccent),
-                        ),
-                        focusedErrorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Colors.redAccent),
+                        child: const Icon(Icons.lock_outline, size: 16, color: Color(0xFF6C63FF)),
+                      ),
+                      const SizedBox(width: 10),
+                      const Text(
+                        'ĐỔI MẬT KHẨU',
+                        style: TextStyle(
+                          color: Color(0xFF6C63FF),
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.2,
                         ),
                       ),
-                      validator: (val) => (val == null || val.isEmpty) ? 'Vui lòng nhập mật khẩu hiện tại' : null,
-                    ),
-                    const SizedBox(height: 16),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
 
-                    // New Password
-                    TextFormField(
-                      controller: _newPasswordController,
-                      obscureText: _obscureNew,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: InputDecoration(
-                        labelText: 'Mật khẩu mới',
-                        labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
-                        prefixIcon: const Icon(Icons.lock_open_outlined, color: Colors.white38, size: 18),
-                        suffixIcon: IconButton(
-                          icon: Icon(_obscureNew ? Icons.visibility_off : Icons.visibility, color: Colors.white38, size: 18),
-                          onPressed: () => setState(() => _obscureNew = !_obscureNew),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Colors.white12),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFF6C63FF)),
-                        ),
-                        errorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Colors.redAccent),
-                        ),
-                        focusedErrorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Colors.redAccent),
-                        ),
+                  // Current Password
+                  TextFormField(
+                    controller: _currentPasswordController,
+                    obscureText: _obscureCurrent,
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      labelText: 'Mật khẩu hiện tại',
+                      labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
+                      prefixIcon: const Icon(Icons.lock_outline, color: Colors.white38, size: 18),
+                      suffixIcon: IconButton(
+                        icon: Icon(_obscureCurrent ? Icons.visibility_off : Icons.visibility, color: Colors.white38, size: 18),
+                        onPressed: () => setState(() => _obscureCurrent = !_obscureCurrent),
                       ),
-                      validator: (val) {
-                        if (val == null || val.isEmpty) return 'Vui lòng nhập mật khẩu mới';
-                        if (val.length < 6) return 'Mật khẩu mới phải có ít nhất 6 ký tự';
-                        return null;
-                      },
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Colors.white12),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFF6C63FF)),
+                      ),
+                      errorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Colors.redAccent),
+                      ),
+                      focusedErrorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Colors.redAccent),
+                      ),
                     ),
-                    const SizedBox(height: 16),
+                    validator: (val) => (val == null || val.isEmpty) ? 'Vui lòng nhập mật khẩu hiện tại' : null,
+                  ),
+                  const SizedBox(height: 16),
 
-                    // Confirm New Password
-                    TextFormField(
-                      controller: _confirmPasswordController,
-                      obscureText: _obscureConfirm,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: InputDecoration(
-                        labelText: 'Xác nhận mật khẩu mới',
-                        labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
-                        prefixIcon: const Icon(Icons.lock_reset_outlined, color: Colors.white38, size: 18),
-                        suffixIcon: IconButton(
-                          icon: Icon(_obscureConfirm ? Icons.visibility_off : Icons.visibility, color: Colors.white38, size: 18),
-                          onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Colors.white12),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Color(0xFF6C63FF)),
-                        ),
-                        errorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Colors.redAccent),
-                        ),
-                        focusedErrorBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: Colors.redAccent),
-                        ),
+                  // New Password
+                  TextFormField(
+                    controller: _newPasswordController,
+                    obscureText: _obscureNew,
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      labelText: 'Mật khẩu mới',
+                      labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
+                      prefixIcon: const Icon(Icons.lock_open_outlined, color: Colors.white38, size: 18),
+                      suffixIcon: IconButton(
+                        icon: Icon(_obscureNew ? Icons.visibility_off : Icons.visibility, color: Colors.white38, size: 18),
+                        onPressed: () => setState(() => _obscureNew = !_obscureNew),
                       ),
-                      validator: (val) {
-                        if (val == null || val.isEmpty) return 'Vui lòng xác nhận mật khẩu mới';
-                        if (val != _newPasswordController.text) return 'Mật khẩu xác nhận không khớp';
-                        return null;
-                      },
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Colors.white12),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFF6C63FF)),
+                      ),
+                      errorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Colors.redAccent),
+                      ),
+                      focusedErrorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Colors.redAccent),
+                      ),
                     ),
-                    const SizedBox(height: 28),
+                    validator: (val) {
+                      if (val == null || val.isEmpty) return 'Vui lòng nhập mật khẩu mới';
+                      if (val.length < 6) return 'Mật khẩu mới phải có ít nhất 6 ký tự';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
 
-                    // Submit Button
-                    ElevatedButton(
-                      onPressed: _isLoading ? null : _updatePassword,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6C63FF),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        elevation: 4,
+                  // Confirm New Password
+                  TextFormField(
+                    controller: _confirmPasswordController,
+                    obscureText: _obscureConfirm,
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      labelText: 'Xác nhận mật khẩu mới',
+                      labelStyle: const TextStyle(color: Colors.white38, fontSize: 14),
+                      prefixIcon: const Icon(Icons.lock_reset_outlined, color: Colors.white38, size: 18),
+                      suffixIcon: IconButton(
+                        icon: Icon(_obscureConfirm ? Icons.visibility_off : Icons.visibility, color: Colors.white38, size: 18),
+                        onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
                       ),
-                      child: _isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                            )
-                          : const Text(
-                              'CẬP NHẬT MẬT KHẨU',
-                              style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 1.2),
-                            ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Colors.white12),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFF6C63FF)),
+                      ),
+                      errorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Colors.redAccent),
+                      ),
+                      focusedErrorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Colors.redAccent),
+                      ),
                     ),
-                  ],
-                ),
+                    validator: (val) {
+                      if (val == null || val.isEmpty) return 'Vui lòng xác nhận mật khẩu mới';
+                      if (val != _newPasswordController.text) return 'Mật khẩu xác nhận không khớp';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Submit Button
+                  ElevatedButton(
+                    onPressed: _isLoading ? null : _updatePassword,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF6C63FF),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      elevation: 4,
+                    ),
+                    child: _isLoading
+                        ? const SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Text(
+                            'CẬP NHẬT MẬT KHẨU',
+                            style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 1.2),
+                          ),
+                  ),
+                ],
               ),
             ),
           ),
