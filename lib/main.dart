@@ -468,6 +468,10 @@ class _CaroGameScreenState extends State<CaroGameScreen>
   final TextEditingController _nicknameCtrl = TextEditingController();
   final TextEditingController _roomCodeCtrl = TextEditingController();
 
+  // ── User profile cache ──
+  String _displayName = '';
+  String? _cachedAvatarBase64;
+
   @override
   void initState() {
     super.initState();
@@ -475,7 +479,29 @@ class _CaroGameScreenState extends State<CaroGameScreen>
     _winExplosionPlayer = AudioPlayer(playerId: 'win_explosion');
     _primeExplosionAudio();
     _initGame();
+    _loadUserProfile();
   }
+
+  Future<void> _loadUserProfile() async {
+    try {
+      final userId = supabase.auth.currentUser?.id;
+      if (userId == null) return;
+      final data = await supabase
+          .from('profiles')
+          .select('display_name, avatar_base64')
+          .eq('id', userId)
+          .maybeSingle();
+      if (data != null && mounted) {
+        setState(() {
+          _displayName = (data['display_name'] as String?)?.trim() ?? '';
+          _cachedAvatarBase64 = data['avatar_base64'] as String?;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading user profile: \$e');
+    }
+  }
+
 
   @override
   void dispose() {
@@ -1808,6 +1834,22 @@ class _CaroGameScreenState extends State<CaroGameScreen>
   //  SETUP SCREEN (MÀN HÌNH CẤU HÌNH TRẬN ĐẤU)
   // ══════════════════════════════════════════════════════════
 
+  Widget _defaultAvatarIcon() {
+    return Container(
+      color: Colors.black,
+      child: Center(
+        child: Text(
+          widget.userEmail.isNotEmpty ? widget.userEmail[0].toUpperCase() : '?',
+          style: const TextStyle(
+            color: Color(0xFF00E5FF),
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+
   // Hàm xây dựng màn hình Setup tùy chỉnh trước khi bắt đầu game
   Widget _buildSetupScreen() {
     return Scaffold(
@@ -1868,6 +1910,93 @@ class _CaroGameScreenState extends State<CaroGameScreen>
                             ),
                           ),
                         ),
+                        const SizedBox(height: 16),
+
+                        // Mini Profile Card
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => ProfileScreen(userEmail: widget.userEmail),
+                              ),
+                            ).then((_) => _loadUserProfile());
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.04),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: const Color(0xFF00E5FF).withValues(alpha: 0.18)),
+                            ),
+                            child: Row(
+                              children: [
+                                // Avatar
+                                Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: const LinearGradient(
+                                      colors: [Color(0xFF6C63FF), Color(0xFF00E5FF)],
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                    ),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFF6C63FF).withValues(alpha: 0.35),
+                                        blurRadius: 8,
+                                        spreadRadius: 1,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(2),
+                                    child: ClipOval(
+                                      child: _cachedAvatarBase64 != null
+                                          ? Image.memory(
+                                              base64Decode(_cachedAvatarBase64!),
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (context, error, stackTrace) => _defaultAvatarIcon(),
+                                            )
+                                          : _defaultAvatarIcon(),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                // Name & email
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _displayName.isNotEmpty ? _displayName : widget.userEmail,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      if (_displayName.isNotEmpty)
+                                        Text(
+                                          widget.userEmail,
+                                          style: TextStyle(
+                                            color: Colors.white.withValues(alpha: 0.4),
+                                            fontSize: 11,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                // Arrow icon
+                                const Icon(Icons.chevron_right_rounded, color: Color(0xFF00E5FF), size: 20),
+                              ],
+                            ),
+                          ),
+                        ),
+
                         const SizedBox(height: 28),
 
                         // Phần 1: Lựa chọn Chế độ chơi
@@ -2371,18 +2500,42 @@ class _CaroGameScreenState extends State<CaroGameScreen>
                           ),
                         Container(
                           constraints: const BoxConstraints(maxWidth: 260),
-                          padding: const EdgeInsets.only(left: 10, right: 4, top: 4, bottom: 4),
+                          padding: const EdgeInsets.only(left: 6, right: 4, top: 4, bottom: 4),
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.05),
                             borderRadius: BorderRadius.circular(30),
                             border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
                           ),
                           child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.account_circle_outlined, size: 18, color: Color(0xFF00E5FF)),
+                            // Mini avatar
+                            Container(
+                              width: 26,
+                              height: 26,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  colors: [Color(0xFF6C63FF), Color(0xFF00E5FF)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(1.5),
+                                child: ClipOval(
+                                  child: _cachedAvatarBase64 != null
+                                      ? Image.memory(
+                                          base64Decode(_cachedAvatarBase64!),
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (context, error, stackTrace) => _defaultAvatarIcon(),
+                                        )
+                                      : _defaultAvatarIcon(),
+                                ),
+                              ),
+                            ),
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                widget.userEmail,
+                                _displayName.isNotEmpty ? _displayName : widget.userEmail,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Colors.white70,
@@ -2403,7 +2556,7 @@ class _CaroGameScreenState extends State<CaroGameScreen>
                                   MaterialPageRoute(
                                     builder: (context) => ProfileScreen(userEmail: widget.userEmail),
                                   ),
-                                );
+                                ).then((_) => _loadUserProfile());
                               },
                               icon: const Icon(Icons.manage_accounts, color: Color(0xFF00E5FF)),
                             ),
